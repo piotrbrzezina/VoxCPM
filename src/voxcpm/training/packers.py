@@ -35,10 +35,11 @@ class AudioFeatureProcessingPacker:
     # ------------------------------------------------------------------ #
     @staticmethod
     def _first_pad_position(tokens: torch.Tensor):
-        positions = (tokens == -100).nonzero(as_tuple=True)
-        if positions[0].numel() == 0:
+        # XPU workaround: nonzero() sporadically overflows on Intel Arc; use argmax instead
+        mask = (tokens == -100).reshape(-1).to(torch.int32)
+        if not bool(mask.any()):
             return None
-        return int(positions[0][0])
+        return int(mask.argmax())
 
     def unpad_text_tokens(self, tokens: torch.Tensor):
         pad_pos = self._first_pad_position(tokens)

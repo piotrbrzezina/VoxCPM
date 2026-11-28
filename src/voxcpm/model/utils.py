@@ -221,6 +221,8 @@ def resolve_runtime_device(device: Optional[str], configured_device: str = "cuda
     if explicit is None or explicit == "auto":
         return auto_select_device(configured_device)
 
+    if explicit.startswith("xpu"):
+        return explicit
     if explicit.startswith("cuda"):
         if not torch.cuda.is_available():
             raise ValueError(

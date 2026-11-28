@@ -105,6 +105,8 @@ class Accelerator:
 
     @property
     def device(self):
+        if hasattr(torch, "xpu") and torch.xpu.is_available():
+            return torch.device("xpu", self.local_rank)
         if torch.cuda.is_available():
             return torch.device("cuda", self.local_rank)
         if torch.backends.mps.is_available():
@@ -115,7 +117,8 @@ class Accelerator:
     # AMP helpers
     # ------------------------------------------------------------------ #
     def autocast(self, *args, **kwargs):
-        return torch.amp.autocast("cuda", enabled=self.amp, *args, **kwargs)
+        dev = "xpu" if (hasattr(torch, "xpu") and torch.xpu.is_available()) else "cuda"
+        return torch.amp.autocast(dev, enabled=self.amp, *args, **kwargs)
 
     def backward(self, loss: torch.Tensor):
         self.scaler.scale(loss).backward()
@@ -155,7 +158,7 @@ class Accelerator:
             num_workers=num_workers,
             collate_fn=collate_fn,
             drop_last=drop_last,
-            pin_memory=True,
+            pin_memory=torch.cuda.is_available(),
         )
 
     @staticmethod
